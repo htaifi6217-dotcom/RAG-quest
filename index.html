@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Quest - Le Jeu Sérieux</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .locked { filter: grayscale(100%); opacity: 0.5; pointer-events: none; }
+        .unlocked { filter: grayscale(0%); opacity: 1; }
+        @keyframes bounce-subtle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .meme-box { animation: bounce-subtle 1s infinite; }
+    </style>
+</head>
+<body class="bg-slate-900 text-white min-h-screen font-sans">
+
+    <!-- Header / Pipeline Roadmap -->
+    <header class="p-6 border-b border-slate-700 bg-slate-800">
+        <h1 class="text-2xl font-bold text-center mb-4 text-blue-400">RAG Quest : Maîtrisez le Pipeline</h1>
+        <div class="flex justify-between max-w-4xl mx-auto" id="pipeline-roadmap">
+            <div id="node-1" class="text-center font-bold text-blue-300">1. Chunking</div>
+            <div id="node-2" class="text-center text-slate-500 locked">2. Embeddings</div>
+            <div id="node-3" class="text-center text-slate-500 locked">3. Top-K Search</div>
+            <div id="node-4" class="text-center text-slate-500 locked">4. Prompt RAG</div>
+            <div id="node-5" class="text-center text-slate-500 locked">5. RAGAS</div>
+        </div>
+    </header>
+
+    <!-- Main Game Area -->
+    <main class="max-w-4xl mx-auto my-8 p-6 bg-slate-800 rounded-lg shadow-xl">
+        
+        <!-- LEVEL 1 -->
+        <section id="level-1" class="space-y-4">
+            <h2 class="text-xl font-semibold border-b border-slate-700 pb-2">Niveau 1 : Le Document Chunking</h2>
+            <p><strong>Code et principe :</strong> Le code ci-dessous découpe le texte en fonction de sa structure sémantique en cherchant les changements de paragraphes.</p>
+            <pre class="bg-slate-950 p-4 rounded text-sm text-green-300 font-mono">
+# Chunking Sémantique
+texte = "Article 1. Le télétravail est autorisé. Article 2. Les congés sont de 30 jours."
+chunks = [phrase.strip() for phrase in texte.split(". ") if phrase]
+print(chunks)
+            </pre>
+            <p><strong>Votre Mission :</strong> Séparez le texte brut ci-dessous selon la même logique sémantique. Appuyez sur Entrée entre chaque chunk logique.</p>
+            <input type="text" id="l1-input1" placeholder="Premier chunk..." class="w-full p-2 bg-slate-900 border border-slate-700 rounded mb-2">
+            <input type="text" id="l1-input2" placeholder="Deuxième chunk..." class="w-full p-2 bg-slate-900 border border-slate-700 rounded mb-2">
+            <button onclick="validateLevel1()" class="w-full bg-blue-600 hover:bg-blue-500 py-2 rounded font-bold transition cursor-pointer">Valider le Chunking</button>
+        </section>
+
+        <!-- LEVEL 2 (HIDDEN INITIALLY) -->
+        <section id="level-2" class="space-y-4 hidden locked">
+            <h2 class="text-xl font-semibold border-b border-slate-700 pb-2">Niveau 2 : Indexation & Embeddings</h2>
+            <p><strong>Code et principe :</strong> Les chunks obtenus sont transformés en vecteurs (embeddings) grâce à un modèle et stockés dans une base vectorielle.</p>
+            <pre class="bg-slate-950 p-4 rounded text-sm text-green-300 font-mono">
+# Stockage en base vectorielle
+collection.add(
+    documents=chunks,
+    embeddings=model.encode(chunks)
+)
+            </pre>
+            <p><strong>Votre Mission :</strong> Validez l'indexation pour passer au moteur de recherche.</p>
+            <button onclick="validateLevel2()" class="w-full bg-blue-600 hover:bg-blue-500 py-2 rounded font-bold transition cursor-pointer">Stocker dans la Base Vectorielle</button>
+        </section>
+
+        <!-- LEVEL 3 (HIDDEN INITIALLY) -->
+        <section id="level-3" class="space-y-4 hidden locked">
+            <h2 class="text-xl font-semibold border-b border-slate-700 pb-2">Niveau 3 : Similarité & Top-K</h2>
+            <p><strong>Code et principe :</strong> Lorsqu'une question arrive, le système calcule la proximité cosinus et extrait les K documents les plus pertinents.</p>
+            <pre class="bg-slate-950 p-4 rounded text-sm text-green-300 font-mono">
+# Recherche Top-K
+resultats = collection.query(
+    query_embeddings=query_model.encode(question),
+    n_results=K_PARAMETRE
+)
+            </pre>
+            <p><strong>Votre Mission :</strong> Choisissez le paramètre <code>K</code> parfait pour récupérer uniquement les informations nécessaires sans ajouter de bruit.</p>
+            <div class="grid grid-cols-4 gap-2 my-4">
+                <button onclick="setTopK(1)" class="p-3 bg-slate-700 hover:bg-slate-600 rounded cursor-pointer">K = 1</button>
+                <button onclick="setTopK(2)" class="p-3 bg-slate-700 hover:bg-slate-600 rounded cursor-pointer">K = 2</button>
+                <button onclick="setTopK(3)" id="btn-k3" class="p-3 bg-blue-700 hover:bg-blue-600 rounded font-bold cursor-pointer">K = 3</button>
+                <button onclick="setTopK(4)" class="p-3 bg-slate-700 hover:bg-slate-600 rounded cursor-pointer">K = 4</button>
+            </div>
+        </section>
+
+        <!-- LEVEL 4 (HIDDEN INITIALLY) -->
+        <section id="level-4" class="space-y-4 hidden locked">
+            <h2 class="text-xl font-semibold border-b border-slate-700 pb-2">Niveau 4 : Construction du Prompt RAG</h2>
+            <p><strong>Code et principe :</strong> On injecte le contexte (résultat du Top-K) dans un prompt strict pour forcer le LLM à ne pas halluciner.</p>
+            <pre class="bg-slate-950 p-4 rounded text-sm text-green-300 font-mono">
+prompt = f"Utilise uniquement ce contexte : {contexte}. Réponds à : {question}"
+            </pre>
+            <p><strong>Votre Mission :</strong> Confirmez la génération de la réponse augmentée.</p>
+            <button onclick="validateLevel4()" class="w-full bg-blue-600 hover:bg-blue-500 py-2 rounded font-bold transition cursor-pointer">Générer la Réponse</button>
+        </section>
+
+        <!-- LEVEL 5 (HIDDEN INITIALLY) -->
+        <section id="level-5" class="space-y-4 hidden locked">
+            <h2 class="text-xl font-semibold border-b border-slate-700 pb-2">Niveau 5 : Évaluation RAGAS</h2>
+            <p><strong>Code et principe :</strong> On mesure la fidélité de la réponse par rapport au contexte source.</p>
+            <pre class="bg-slate-950 p-4 rounded text-sm text-green-300 font-mono">
+score = faithfulness(contexte, reponse)
+assert score > 0.8
+            </pre>
+            <p><strong>Votre Mission :</strong> Lancer l'évaluation finale du pipeline.</p>
+            <button onclick="validateLevel5()" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2 rounded font-bold transition cursor-pointer">Lancer l'Évaluation Finale</button>
+        </section>
+
+        <!-- Dynamic Feedback Area -->
+        <div id="feedback-area" class="mt-8 p-4 rounded bg-slate-900 border border-slate-700 hidden text-center">
+            <div id="meme-container" class="my-4 text-6xl meme-box"></div>
+            <p id="feedback-text" class="text-xl font-bold"></p>
+        </div>
+
+    </main>
+
+    <script>
+        let currentLevel = 1;
+
+        // Configuration audio (Synthèse vocale française)
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                let utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'fr-FR';
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // --- NIVEAU 1 : VALIDATION ---
+        function validateLevel1() {
+            const in1 = document.getElementById('l1-input1').value.trim();
+            const in2 = document.getElementById('l1-input2').value.trim();
+            
+            const isSuccess = in1.toLowerCase().includes("article 1") && in2.toLowerCase().includes("article 2");
+            const isPartial = in1.length > 5 && in2.length > 5;
+
+            if (isSuccess) {
+                showFeedback("👏", "Très bien ! Le découpage sémantique est parfait.", "green");
+                unlockNextLevel(2);
+            } else if (isPartial) {
+                showFeedback("👍", "Pas mal. Mais attention à bien respecter les limites des phrases.", "yellow");
+                unlockNextLevel(2);
+            } else {
+                showFeedback("😢", "Oh c'est pas vrai... on recommence. Séparez bien les deux articles.", "red");
+            }
+        }
+
+        // --- NIVEAU 2 : VALIDATION ---
+        function validateLevel2() {
+            showFeedback("👏", "Excellent ! Les vecteurs sont indexés.", "green");
+            unlockNextLevel(3);
+        }
+
+        // --- NIVEAU 3 : LOGIQUE STRICTE (K=3) ---
+        function setTopK(k) {
+            if (k === 3) {
+                showFeedback("👑", "Parfait ! K=3 est le standard pour éviter le bruit.", "green");
+                unlockNextLevel(4);
+            } else if (k === 1 || k === 2) {
+                showFeedback("🤔", "C'est un peu trop restrictif, vous risquez de manquer des infos. Recommencez.", "red");
+            } else {
+                showFeedback("⚠️", "Attention, K=4 apporte trop de bruit parasite. Recommencez.", "red");
+            }
+        }
+
+        // --- NIVEAU 4 : VALIDATION ---
+        function validateLevel4() {
+            showFeedback("✨", "Prompt strict et sécurisé. Aucune hallucination détectée.", "green");
+            unlockNextLevel(5);
+        }
+
+        // --- NIVEAU 5 : VALIDATION FINALE ---
+        function validateLevel5() {
+            showFeedback("🏆", "Félicitations ! Votre pipeline RAG est 100% fonctionnel et évalué.", "green");
+        }
+
+        // --- UI UTILS ---
+        function unlockNextLevel(nextLvl) {
+            setTimeout(() => {
+                document.getElementById('node-' + nextLvl).classList.remove('locked', 'text-slate-500');
+                document.getElementById('node-' + nextLvl).classList.add('unlocked', 'text-blue-400');
+
+                document.querySelectorAll('main section').forEach(sec => sec.classList.add('hidden'));
+                const nextSec = document.getElementById('level-' + nextLvl);
+                nextSec.classList.remove('hidden', 'locked');
+                nextSec.classList.add('unlocked');
+            }, 2000);
+        }
+
+        function showFeedback(emoji, text, type) {
+            const area = document.getElementById('feedback-area');
+            const memeContainer = document.getElementById('meme-container');
+            const feedbackText = document.getElementById('feedback-text');
+
+            area.classList.remove('hidden');
+            memeContainer.innerText = emoji;
+            feedbackText.innerText = text;
+            
+            feedbackText.className = 'text-xl font-bold';
+            if(type === 'green') feedbackText.classList.add('text-green-400');
+            if(type === 'yellow') feedbackText.classList.add('text-yellow-400');
+            if(type === 'red') feedbackText.classList.add('text-red-400');
+
+            speak(text);
+
+            if(type !== 'red') {
+                 setTimeout(() => { area.classList.add('hidden'); }, 4000);
+            }
+        }
+    </script>
+</body>
+</html>
